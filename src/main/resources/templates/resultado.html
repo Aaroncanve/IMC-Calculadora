@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Resultado IMC</title>
+</head>
+<body>
+  <h2>Resultado actual</h2>
+  <p>Peso: <strong th:text="${peso}"></strong> kg</p>
+  <p>Estatura: <strong th:text="${estatura}"></strong> m</p>
+  <p>IMC: <strong th:text="${imc}"></strong></p>
+  <p>Categoría: <strong th:text="${categoria}"></strong></p>
+
+  <hr>
+
+  <h2>Histórico de cálculos</h2>
+  <table border="1" cellpadding="6" cellspacing="0" id="tablaHistorial">
+    <thead>
+      <tr>
+        <th>Fecha/Hora</th>
+        <th>Peso (kg)</th>
+        <th>Estatura (m)</th>
+        <th>IMC</th>
+        <th>Categoría</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- se llena por JS usando REST -->
+    </tbody>
+  </table>
+
+  <p id="vacio" style="display:none;">Aún no hay registros.</p>
+
+  <br>
+  <a th:href="@{/}">Calcular de nuevo</a> |
+  <a th:href="@{/logout}">Cerrar sesión</a>
+
+  <script>
+    async function cargarHistorial() {
+      try {
+        const resp = await fetch('/api/historial', { headers: { 'Accept': 'application/json' }});
+        const data = await resp.json();
+        const tbody = document.querySelector('#tablaHistorial tbody');
+        tbody.innerHTML = '';
+
+        if (!data || data.length === 0) {
+          document.getElementById('vacio').style.display = 'block';
+          return;
+        } else {
+          document.getElementById('vacio').style.display = 'none';
+        }
+
+        for (const r of data) {
+          const tr = document.createElement('tr');
+
+          // fechaHora llega como ISO; muestra local
+          const fecha = r.fechaHora ? new Date(r.fechaHora).toLocaleString() : '';
+
+          tr.innerHTML = `
+            <td>${fecha}</td>
+            <td>${r.peso}</td>
+            <td>${r.estatura}</td>
+            <td>${r.imc}</td>
+            <td>${r.categoria}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    cargarHistorial();
+  </script>
+</body>
+</html>
